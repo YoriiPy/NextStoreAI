@@ -9,7 +9,7 @@ final class AppStore: ObservableObject {
     @Published var activity: [ActivityEvent] = []
     @Published var hasCert = false
     @Published var selectedTab = 0
-    @Published var pairingStatus = 
+    @Published var pairingStatus = ""
     @AppStorage("autoProbe") var autoProbe = true
     @AppStorage("autoRefresh") var autoRefresh = true
     @AppStorage("notifyExpiry") var notifyExpiry = true
@@ -159,7 +159,7 @@ final class AppStore: ObservableObject {
                 center.add(UNNotificationRequest(identifier: "expiry-\(name)-\(suffix)",
                                                  content: content, trigger: trigger))
             }
-        }
+                                                               }
     }
 }
 
