@@ -1,4 +1,5 @@
 import XCTest
+import UniformTypeIdentifiers
 @testable import NextStoreAI
 
 final class NextStoreAITests: XCTestCase {
@@ -69,5 +70,20 @@ final class NextStoreAITests: XCTestCase {
         let sc = try ShortcutFactory.shortcutFile(item: a)
         let wf = try PropertyListSerialization.propertyList(from: sc, format: nil) as? [String: Any]
         XCTAssertNotNil(wf?["WFWorkflowActions"])
+    }
+
+    func testPickerTypesAllowUnknownExtensions() {
+        // Регрессия: [.data] серым показывал .mobiledevicepairing в Файлах.
+        for types in [PickerTypes.ipa, PickerTypes.pairing, PickerTypes.p12] {
+            XCTAssertTrue(types.contains(.data))
+            XCTAssertTrue(types.contains(.item))
+            XCTAssertGreaterThan(types.count, 2)
+        }
+    }
+    func testAnisetteProvisioningStepParser() {
+        XCTAssertEqual(AnisetteV3.provisioningStep(Data(#"{"result":"GiveIdentifier"}"#.utf8)), "GiveIdentifier")
+        XCTAssertEqual(AnisetteV3.provisioningStep(Data(#"{"GiveIdentifier":{}}"#.utf8)), "GiveIdentifier")
+        XCTAssertNil(AnisetteV3.provisioningStep(Data("not json".utf8)))
+        XCTAssertEqual(AnisetteV3.base("https://ani.example.com/"), "https://ani.example.com")
     }
 }
