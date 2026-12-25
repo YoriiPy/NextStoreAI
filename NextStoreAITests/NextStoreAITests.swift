@@ -73,12 +73,15 @@ final class NextStoreAITests: XCTestCase {
     }
 
     func testPickerTypesAllowUnknownExtensions() {
-        // Регрессия: [.data] серым показывал .mobiledevicepairing в Файлах.
+        // Регрессия v1.0.1: [.data, .item] + динамический UTType всё равно
+        // серым показывал .mobiledevicepairing в Файлах. Только [.item].
         for types in [PickerTypes.ipa, PickerTypes.pairing, PickerTypes.p12] {
-            XCTAssertTrue(types.contains(.data))
-            XCTAssertTrue(types.contains(.item))
-            XCTAssertGreaterThan(types.count, 2)
+            XCTAssertEqual(types, [.item])
+            XCTAssertFalse(types.contains(.data))
         }
+    }
+    func testVersionIs102() {
+        XCTAssertEqual(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, "1.0.2")
     }
     func testAnisetteProvisioningStepParser() {
         XCTAssertEqual(AnisetteV3.provisioningStep(Data(#"{"result":"GiveIdentifier"}"#.utf8)), "GiveIdentifier")
