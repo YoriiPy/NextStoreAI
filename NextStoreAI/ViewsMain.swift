@@ -99,7 +99,7 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("IPA Library")
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
+            .fileImporter(isPresented: $importing, allowedContentTypes: PickerTypes.ipa) { result in
                 if case .success(let url) = result {
                     do { _ = try store.importIPA(from: url) }
                     catch let e { error = e.localizedDescription }
@@ -160,6 +160,7 @@ struct InstallView: View {
     @State private var importingPairing = false
     @State private var pairingInfo = ""
     @State private var vpnStatus = "не проверялся"
+    @State private var anisetteStatus = ""
     var body: some View {
         NavigationStack {
             List {
@@ -211,6 +212,15 @@ struct InstallView: View {
                         }
                     }
                     Text(engine.bestOK ? "✅ Anisette-сервер живой: \(engine.best?.name ?? "")" : "❌ Anisette не проверен, вкладка Servers")
+                    Button("Проверить anisette v3 provisioning") {
+                        anisetteStatus = "проверяю…"
+                        Task {
+                            if let best = engine.best {
+                                anisetteStatus = await AnisetteV3.check(server: best.address)
+                            } else { anisetteStatus = "❌ Сначала проверь серверы во вкладке Servers" }
+                        }
+                    }
+                    if !anisetteStatus.isEmpty { Text(anisetteStatus).font(.caption).foregroundStyle(.secondary) }
                     Text("Стек SideStore: AltSign GrandSlam + anisette v3 + minimuxer + LocalDevVPN, AGPL-3.0, источник в NOTICE.md. NextStore проверяет условия и не имитирует подпись.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -220,7 +230,7 @@ struct InstallView: View {
                 }
             }
             .navigationTitle("Install & Sign")
-            .fileImporter(isPresented: $importingPairing, allowedContentTypes: [.data]) { result in
+            .fileImporter(isPresented: $importingPairing, allowedContentTypes: PickerTypes.pairing) { result in
                 if case .success(let url) = result {
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }

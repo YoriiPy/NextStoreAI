@@ -146,7 +146,7 @@ struct CertificatesView: View {
                 }
             }
             .navigationTitle("Certificates")
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
+            .fileImporter(isPresented: $importing, allowedContentTypes: PickerTypes.p12) { result in
                 if case .success(let url) = result {
                     let scoped = url.startAccessingSecurityScopedResource()
                     pendingData = try? Data(contentsOf: url)
@@ -199,7 +199,7 @@ struct SettingsView: View {
                     Text("• SideStore и LiveContainer: AGPL-3.0, их код не копировался, NextStore написан с нуля по публичным форматам.").font(.subheadline)
                 }
                 Section("О приложении") {
-                    LabeledContent("Версия", value: "1.0.0")
+                    LabeledContent("Версия", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1")
                     LabeledContent("IPA в библиотеке", value: "\(store.library.count)")
                 }
             }
