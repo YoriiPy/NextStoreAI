@@ -36,12 +36,12 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2
-          name: NextStore AI 1.0.2
+          tag_name: v1.0.3
+          name: NextStore AI 1.0.3
           files: NextStoreAI.ipa
           body: |
-            NextStore AI 1.0.2 unsigned IPA.
-            Fix: file picker allows any file ([.item] only) so .mobiledevicepairing is selectable; version 1.0.2 in Info.plist.
+            NextStore AI 1.0.3 unsigned IPA.
+            Fix: pairing import via Share Sheet (Open in NextStore), onOpenURL file, and clipboard text paste; picker stays [.item].
             Anisette v3 client check: client_info + provisioning WebSocket first step.
             Install via AltStore / SideStore / LiveContainer with your own signing.
             Honest limit: no Apple ID GrandSlam signing inside; LiveContainer/SideStore do the real signing.
