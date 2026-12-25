@@ -22,7 +22,7 @@ SideAI Store v0.1.0 в полноценную платформу управле�
   расширения не регистрируются, remote push нет, контейнеры гостей не
   изолированы, разрешения общие.
 
-## Что реально работает (v1.0.2)
+## Что реально работает (v1.0.3)
 
 - 9 вкладок: Dashboard, Library, Install & Sign, LiveContainer, Servers,
   AI Assistant, Certificates, Activity, Settings. Liquid Glass карточки,
@@ -65,7 +65,7 @@ SideAI Store v0.1.0 в полноценную платформу управле�
 ## Сборка
 
 GitHub Actions (macos-26, XcodeGen) собирает unsigned IPA и публикует релиз
-v1.0.2. Установка: AltStore / SideStore / LiveContainer со своей подписью.
+v1.0.3. Установка: AltStore / SideStore / LiveContainer со своей подписью.
 
 ## Лицензия
 
