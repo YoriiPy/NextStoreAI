@@ -28,4 +28,46 @@ final class NextStoreAITests: XCTestCase {
         XCTAssertGreaterThan(ServerAI.score(server: s, stats: good, totalProbes: 20),
                              ServerAI.score(server: s, stats: bad, totalProbes: 20))
     }
+
+    func testGateNoDoubleAndNeedsHuman() {
+        var g = OperationGate()
+        XCTAssertTrue(g.reserve("a")); XCTAssertFalse(g.reserve("a"))
+        XCTAssertTrue(g.beginSending("a")); XCTAssertFalse(g.beginSending("a"))
+        g.finish("a", provedOK: false, definiteReject: false)
+        XCTAssertEqual(g.states["a"], .needsHuman)
+        var g2 = OperationGate(); _ = g2.reserve("b"); _ = g2.beginSending("b")
+        g2.recoverAfterRestart(); XCTAssertEqual(g2.states["b"], .needsHuman)
+    }
+    func testConfirmTTLBoundary() {
+        XCTAssertTrue(GrokGates.confirmAllowed(createdAt: 1000, now: 1299))
+        XCTAssertFalse(GrokGates.confirmAllowed(createdAt: 1000, now: 1300))
+    }
+    func testDiskAndHashAndRedact() {
+        XCTAssertFalse(GrokGates.diskOK(freeBytes: 100, fileBytes: 100))
+        XCTAssertTrue(GrokGates.diskOK(freeBytes: 3_000_000_000, fileBytes: 100))
+        let a = GrokGates.canonicalHash([("1","ok",100),("2","ok",200)])
+        let b = GrokGates.canonicalHash([("2","ok",200),("1","ok",101)])
+        XCTAssertNotEqual(a, b)
+        XCTAssertFalse(GrokGates.redact("Authorization: Bearer secret").contains("secret"))
+        XCTAssertTrue(GrokGates.shouldFallback(httpCode: 403, speedKBs: 9999, fileMB: 1))
+    }
+    func testShortcutPack() throws {
+        let a = LibraryItem(fileName: "a.ipa", displayName: "Alpha", bundleID: "com.a.alpha",
+            version: "1", build: "1", minOS: "16", sizeBytes: 1, sha256: "x",
+            hasProfile: false, hasCodeSignature: false, frameworks: [], warnings: [])
+        let b = LibraryItem(fileName: "b.ipa", displayName: "Beta", bundleID: "com.b.beta",
+            version: "1", build: "1", minOS: "16", sizeBytes: 1, sha256: "y",
+            hasProfile: false, hasCodeSignature: false, frameworks: [], warnings: [])
+        XCTAssertTrue(ShortcutFactory.launchURL(a).contains("livecontainer-launch"))
+        let profile = try ShortcutFactory.webClipProfile(items: [a, b])
+        let plist = try PropertyListSerialization.propertyList(from: profile, format: nil) as? [String: Any]
+        let clips = plist?["PayloadContent"] as? [[String: Any]]
+        XCTAssertEqual(clips?.count, 2)
+        XCTAssertEqual(clips?.first?["Label"] as? String, "Alpha")
+        // Тот же пакет — тот же UUID, дубли профилей не плодятся.
+        XCTAssertEqual(ShortcutFactory.deterministicUUID("x"), ShortcutFactory.deterministicUUID("x"))
+        let sc = try ShortcutFactory.shortcutFile(item: a)
+        let wf = try PropertyListSerialization.propertyList(from: sc, format: nil) as? [String: Any]
+        XCTAssertNotNil(wf?["WFWorkflowActions"])
+    }
 }

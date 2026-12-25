@@ -63,7 +63,8 @@ struct LibraryItem: Codable, Identifiable {
     var sizeBytes: Int64
     var sha256: String
     var hasProfile: Bool
-    var hasSignature: Bool
+    var hasCodeSignature: Bool
+    var iconData: Data? = nil
     var frameworks: [String]
     var warnings: [String]
     var addedAt = Date()

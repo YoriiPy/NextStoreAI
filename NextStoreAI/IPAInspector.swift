@@ -13,6 +13,7 @@ struct IPAInfo {
     var frameworks: [String] = []
     var extensions: [String] = []
     var warnings: [String] = []
+    var iconData: Data? = nil
 }
 
 enum IPAInspector {
@@ -51,6 +52,15 @@ enum IPAInspector {
             info.warnings.append("Нет embedded.mobileprovision — LiveContainer подпишет своим сертификатом или нужен JIT")
         }
         if info.bundleID == "—" { info.warnings.append("Нет CFBundleIdentifier") }
+        // Иконка для ярлыка: самая большая AppIcon*.png внутри .app.
+        // В IPA иконки CgBI-оптимизированы, iOS для WebClip обычно их принимает.
+        let appDir = (entry.name as NSString).deletingLastPathComponent
+        let icons = entries.filter {
+            $0.name.hasPrefix(appDir + "/") && $0.name.hasSuffix(".png")
+                && ($0.name as NSString).lastPathComponent.lowercased().contains("icon")
+                && $0.uncomp > 0 && $0.uncomp < 2_000_000
+        }.sorted { $0.uncomp > $1.uncomp }
+        if let icon = icons.first { info.iconData = try? extract(data, icon) }
         return info
     }
 

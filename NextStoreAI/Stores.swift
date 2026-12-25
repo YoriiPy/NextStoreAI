@@ -53,11 +53,13 @@ final class AppStore: ObservableObject {
         let item = LibraryItem(fileName: dest.lastPathComponent, displayName: info.displayName,
             bundleID: info.bundleID, version: info.version, build: info.build, minOS: info.minOS,
             sizeBytes: info.sizeBytes, sha256: info.sha256, hasProfile: info.hasProvisioningProfile,
-            hasCodeSignature: info.hasCodeSignature, frameworks: info.frameworks,
+            hasCodeSignature: info.hasCodeSignature, iconData: info.iconData,
+            frameworks: info.frameworks,
             warnings: info.warnings, sourceURL: sourceURL)
         library.insert(item, at: 0)
         log("IPA импортирован", "\(item.displayName) \(item.version) · \(formatBytes(item.sizeBytes))")
         persist()
+        regenerateShortcuts()
         return item
     }
 
@@ -80,6 +82,30 @@ final class AppStore: ObservableObject {
         library.removeAll { $0.id == item.id }
         log("IPA удалён", item.displayName)
         persist()
+        regenerateShortcuts()
+    }
+
+    // Автоматическая очередь ярлыков: пакет WebClip и .shortcut файлы
+    // перегенерируются сами при каждом импорте/удалении IPA.
+    var shortcutsDir: URL { dir.appendingPathComponent("Shortcuts", isDirectory: true) }
+    var webClipURL: URL { shortcutsDir.appendingPathComponent("NextStoreAI-Shortcuts.mobileconfig") }
+    func shortcutURL(_ item: LibraryItem) -> URL {
+        shortcutsDir.appendingPathComponent("\(item.displayName).shortcut")
+    }
+    func regenerateShortcuts() {
+        try? FileManager.default.createDirectory(at: shortcutsDir, withIntermediateDirectories: true)
+        if library.isEmpty {
+            try? FileManager.default.removeItem(at: webClipURL)
+            return
+        }
+        if let data = try? ShortcutFactory.webClipProfile(items: library) {
+            try? data.write(to: webClipURL, options: .atomic)
+        }
+        for item in library {
+            if let data = try? ShortcutFactory.shortcutFile(item: item) {
+                try? data.write(to: shortcutURL(item), options: .atomic)
+            }
+        }
     }
 
     func fileURL(_ item: LibraryItem) -> URL { libraryDir.appendingPathComponent(item.fileName) }

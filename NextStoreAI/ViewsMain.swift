@@ -142,6 +142,8 @@ struct IPADetailView: View {
             }
             Section("Действия") {
                 ShareLink(item: store.fileURL(item)) { Label("Передать IPA (LiveContainer / SideStore)", systemImage: "square.and.arrow.up") }
+                ShareLink(item: store.webClipURL) { Label("Ярлыки всех приложений одним пакетом", systemImage: "square.grid.3x3.fill") }
+                ShareLink(item: store.shortcutURL(item)) { Label("Shortcut этого приложения", systemImage: "bolt.fill") }
                 Button("Отметить подписанным сегодня (трекер 7 дней)") { store.addTracked(name: item.displayName) }
             }
         }
@@ -225,6 +227,27 @@ struct LiveContainerView: View {
                         ShareLink(item: store.fileURL(item)) { Text("Передать \(item.displayName)") }
                     }
                     if store.library.isEmpty { Text("Библиотека пуста").foregroundStyle(.secondary) }
+                }
+                Section("Ярлыки на домашний экран") {
+                    Text("iOS не даёт молча ставить иконки. NextStore сам собирает пакет: один профиль на все приложения, одна установка в Настройках — все иконки появляются сами. Новые IPA попадают в пакет автоматически.")
+                        .font(.subheadline)
+                    if store.library.isEmpty {
+                        Text("Сначала импортируй IPA в Library").foregroundStyle(.secondary)
+                    } else {
+                        ShareLink(item: store.webClipURL) {
+                            Label("Все ярлыки одним разом (\(store.library.count))", systemImage: "square.grid.3x3.fill")
+                        }
+                        Text("Открой файл, затем Настройки → Профиль загружен → Установить. Удаление профиля убирает все иконки сразу.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        ForEach(store.library) { item in
+                            ShareLink(item: store.shortcutURL(item)) {
+                                Label("Shortcut без профиля: \(item.displayName)", systemImage: "bolt.fill")
+                            }
+                        }
+                        Text("Shortcut добавляется в 2 касания, иконку и имя на домашнем экране ставит пользователь — полной автоматики iOS там не даёт.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Button("Пересобрать пакет ярлыков") { store.regenerateShortcuts() }
                 }
             }
             .navigationTitle("LiveContainer")
