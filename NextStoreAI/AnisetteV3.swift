@@ -35,7 +35,7 @@ enum AnisetteV3 {
             throw URLError(.badURL)
         }
         var req = URLRequest(url: url); req.timeoutInterval = 8
-        req.setValue("NextStoreAI/1.0.2", forHTTPHeaderField: "User-Agent")
+        req.setValue("NextStoreAI/1.0.3", forHTTPHeaderField: "User-Agent")
         let (data, resp) = try await URLSession.shared.data(for: req)
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
             throw URLError(.badServerResponse)

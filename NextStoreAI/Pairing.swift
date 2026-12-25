@@ -48,6 +48,42 @@ enum PairingStore {
         return SecItemCopyMatching(q as CFDictionary, nil) == errSecSuccess
     }
 
+    // Единый импорт pairing из любого источника: picker, Share Sheet
+    // (Открыть в NextStore), onOpenURL file://, буфер обмена текстом.
+    // Возвращает человеческий статус, секрет в статус не попадает.
+    @discardableResult
+    static func importData(_ data: Data) -> String {
+        guard let info = inspect(data) else {
+            return "❌ Не удалось прочитать как plist pairing-файла"
+        }
+        guard info.valid else {
+            return "❌ Не pairing-файл: нет HostCertificate/SystemBUID. Ключи: \(info.keys.joined(separator: ", "))"
+        }
+        do {
+            try save(data)
+            return "✅ Pairing импортирован в Keychain. Ключи: \(info.keys.joined(separator: ", "))"
+        } catch let e { return "❌ \(e.localizedDescription)" }
+    }
+
+    // Pairing текстом из буфера: XML-plist как есть или base64.
+    static func parseText(_ text: String) -> Data? {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return nil }
+        if clean.hasPrefix("<?xml") || clean.hasPrefix("<plist") || clean.hasPrefix("<!DOCTYPE") {
+            return Data(clean.utf8)
+        }
+        let b64 = clean.components(separatedBy: .whitespacesAndNewlines).joined()
+        return Data(base64Encoded: b64)
+    }
+
+    @discardableResult
+    static func importText(_ text: String) -> String {
+        guard let data = parseText(text) else {
+            return "❌ В буфере нет pairing: нужен XML-plist текст или base64 pairing-файла"
+        }
+        return importData(data)
+    }
+
     static func delete() {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service, kSecAttrAccount as String: account]

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct GlassCard<Content: View>: View {
@@ -199,8 +200,19 @@ struct InstallView: View {
                 }
                 Section("Готовность подписи Apple ID (модель SideStore)") {
                     Text(PairingStore.hasPairing() ? "✅ Pairing-файл в Keychain" : "❌ Pairing-файл не импортирован")
+                    if !store.pairingStatus.isEmpty { Text(store.pairingStatus).font(.caption).foregroundStyle(.secondary) }
                     if !pairingInfo.isEmpty { Text(pairingInfo).font(.caption).foregroundStyle(.secondary) }
                     Button("Импортировать pairing-файл") { importingPairing = true }
+                    Button("Вставить pairing из буфера") {
+                        if let text = UIPasteboard.general.string {
+                            store.pairingStatus = PairingStore.importText(text)
+                            store.log("Pairing из буфера", store.pairingStatus, ok: store.pairingStatus.hasPrefix("✅"))
+                        } else {
+                            store.pairingStatus = "❌ Буфер пуст: скопируй текст pairing-файла (XML-plist или base64)"
+                        }
+                    }
+                    Text("Если файл серый в picker: Файлы → долгое нажатие на pairing → Поделиться → NextStore AI (Открыть в). Или скопируй содержимое файла текстом и нажми Вставить из буфера.")
+                        .font(.caption).foregroundStyle(.secondary)
                     Text("Pairing делается один раз по кабелю (iLoader/AltServer), дальше без ПК. Файл хранится только в Keychain.")
                         .font(.caption).foregroundStyle(.secondary)
                     HStack {
@@ -234,17 +246,10 @@ struct InstallView: View {
                 if case .success(let url) = result {
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    if let data = try? Data(contentsOf: url), let info = PairingStore.inspect(data) {
-                        if info.valid {
-                            do {
-                                try PairingStore.save(data)
-                                pairingInfo = "Ключи: \(info.keys.joined(separator: ", "))"
-                                store.log("Pairing импортирован", "HostCertificate и SystemBUID на месте")
-                            } catch let e { pairingInfo = e.localizedDescription }
-                        } else {
-                            pairingInfo = "Не pairing-файл: нет HostCertificate/SystemBUID. Ключи: \(info.keys.joined(separator: ", "))"
-                        }
-                    } else { pairingInfo = "Не удалось прочитать файл как plist" }
+                    if let data = try? Data(contentsOf: url) {
+                        store.pairingStatus = PairingStore.importData(data)
+                        store.log("Pairing импортирован", store.pairingStatus, ok: store.pairingStatus.hasPrefix("✅"))
+                    } else { pairingInfo = "Не удалось прочитать файл" }
                 }
             }
         }

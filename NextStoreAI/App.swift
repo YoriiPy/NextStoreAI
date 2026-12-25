@@ -8,17 +8,18 @@ struct NextStoreAIApp: App {
     init() { BackgroundRefresh.register() }
     var body: some Scene {
         WindowGroup {
-            TabView {
-                DashboardView().tabItem { Label("Dashboard", systemImage: "gauge") }
-                LibraryView().tabItem { Label("Library", systemImage: "shippingbox") }
-                InstallView().tabItem { Label("Install", systemImage: "arrow.down.app") }
-                LiveContainerView().tabItem { Label("LiveContainer", systemImage: "cube.box") }
-                ServersView().tabItem { Label("Servers", systemImage: "server.rack") }
-                AIView().tabItem { Label("AI", systemImage: "brain.head.profile") }
-                CertificatesView().tabItem { Label("Certificates", systemImage: "checkmark.seal") }
-                ActivityView().tabItem { Label("Activity", systemImage: "list.bullet.rectangle") }
-                SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }
+            TabView(selection: $store.selectedTab) {
+                DashboardView().tabItem { Label("Dashboard", systemImage: "gauge") }.tag(0)
+                LibraryView().tabItem { Label("Library", systemImage: "shippingbox") }.tag(1)
+                InstallView().tabItem { Label("Install", systemImage: "arrow.down.app") }.tag(2)
+                LiveContainerView().tabItem { Label("LiveContainer", systemImage: "cube.box") }.tag(3)
+                ServersView().tabItem { Label("Servers", systemImage: "server.rack") }.tag(4)
+                AIView().tabItem { Label("AI", systemImage: "brain.head.profile") }.tag(5)
+                CertificatesView().tabItem { Label("Certificates", systemImage: "checkmark.seal") }.tag(6)
+                ActivityView().tabItem { Label("Activity", systemImage: "list.bullet.rectangle") }.tag(7)
+                SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag(8)
             }
+            .onOpenURL { url in store.handleOpenURL(url) }
             .environmentObject(store)
             .environmentObject(engine)
             .preferredColorScheme(store.darkTheme ? .dark : .light)

@@ -8,6 +8,8 @@ final class AppStore: ObservableObject {
     @Published var tracked: [TrackedApp] = []
     @Published var activity: [ActivityEvent] = []
     @Published var hasCert = false
+    @Published var selectedTab = 0
+    @Published var pairingStatus = 
     @AppStorage("autoProbe") var autoProbe = true
     @AppStorage("autoRefresh") var autoRefresh = true
     @AppStorage("notifyExpiry") var notifyExpiry = true
@@ -76,6 +78,28 @@ final class AppStore: ObservableObject {
         try? FileManager.default.removeItem(at: named)
         try FileManager.default.moveItem(at: tmp, to: named)
         return try importIPA(from: named, sourceURL: urlString)
+    }
+
+    // Share Sheet / Открыть в NextStore / onOpenURL file://.
+    // Pairing импортируется сразу в Keychain, IPA уходит в библиотеку.
+    func handleOpenURL(_ url: URL) {
+        guard url.isFileURL else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let ext = url.pathExtension.lowercased()
+        if ext == "ipa" {
+            do { _ = try importIPA(from: url); selectedTab = 1 }
+            catch let e { pairingStatus = "❌ IPA: \(e.localizedDescription)"; selectedTab = 2 }
+            return
+        }
+        guard let data = try? Data(contentsOf: url) else {
+            pairingStatus = "❌ Не удалось прочитать файл \(url.lastPathComponent)"
+            selectedTab = 2
+            return
+        }
+        pairingStatus = PairingStore.importData(data)
+        log("Pairing через Поделиться", pairingStatus, ok: pairingStatus.hasPrefix("✅"))
+        selectedTab = 2
     }
 
     func delete(_ item: LibraryItem) {
