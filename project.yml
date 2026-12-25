@@ -1,0 +1,68 @@
+name: NextStoreAI
+options:
+  bundleIdPrefix: com.gasan
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  NextStoreAI:
+    type: application
+    platform: iOS
+    sources:
+      - path: NextStoreAI
+    info:
+      path: NextStoreAI/Info.plist
+      properties:
+        CFBundleDisplayName: NextStore AI
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: IPA
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.apple.itunes.ipa
+        ITSAppUsesNonemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gasan.nextstore
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ARCHS: arm64
+        VALID_ARCHS: arm64
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: NO
+        ENABLE_TESTABILITY: YES
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
+        ENABLE_DEBUG_DYLIB: NO
+  NextStoreAITests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: NextStoreAITests
+    dependencies:
+      - target: NextStoreAI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gasan.nextstore.tests
+        SWIFT_VERSION: "5.9"
+        CODE_SIGNING_ALLOWED: NO
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/NextStoreAI.app/NextStoreAI"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  NextStoreAI:
+    build:
+      targets:
+        NextStoreAI: all
+        NextStoreAITests: [test]
+    test:
+      targets:
+        - NextStoreAITests

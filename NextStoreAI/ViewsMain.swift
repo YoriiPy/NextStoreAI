@@ -1,0 +1,233 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct GlassCard<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        content.padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.18)))
+    }
+}
+
+struct DashboardView: View {
+    @EnvironmentObject var store: AppStore
+    @EnvironmentObject var engine: ServerEngine
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 12) {
+                    GlassCard {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("NextStore AI").font(.largeTitle.bold())
+                            Text(engine.status).font(.subheadline).foregroundStyle(.secondary)
+                            if let b = engine.best {
+                                Text("Лучший сервер: \(b.name)").font(.headline)
+                                Text(ServerAI.explain(server: b, stats: engine.stats[b.address]))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    HStack(spacing: 12) {
+                        GlassCard { VStack { Text("\(store.library.count)").font(.title.bold()); Text("IPA в библиотеке").font(.caption) } }
+                        GlassCard { VStack { Text(store.hasCert ? "Да" : "Нет").font(.title.bold()); Text("Сертификат .p12").font(.caption) } }
+                    }
+                    HStack(spacing: 12) {
+                        GlassCard { VStack { Text("\(store.tracked.filter { $0.daysLeft <= 1 }.count)").font(.title.bold()); Text("Срочно обновить").font(.caption) } }
+                        GlassCard { VStack { Text(engine.bestOK ? "OK" : "—").font(.title.bold()); Text("Anisette живой").font(.caption) } }
+                    }
+                    GlassCard {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Рекомендация ИИ").font(.headline)
+                            let plan = PlannerAI.plan(item: store.library.first, hasCert: store.hasCert, bestServerOK: engine.bestOK)
+                            Text("Маршрут: \(plan.route.rawValue) · уверенность \(plan.confidence)%")
+                            ForEach(plan.steps, id: \.self) { Text("• \($0)").font(.subheadline) }
+                        }
+                    }
+                    if let e = store.activity.first {
+                        GlassCard { VStack(alignment: .leading) {
+                            Text("Последнее событие").font(.headline)
+                            Text(e.title); Text(e.detail).font(.caption).foregroundStyle(.secondary)
+                        } }
+                    }
+                }.padding()
+            }
+            .navigationTitle("Dashboard")
+            .task { if store.autoProbe && engine.servers.isEmpty { await engine.probeAll() } }
+        }
+    }
+}
+
+struct LibraryView: View {
+    @EnvironmentObject var store: AppStore
+    @State private var importing = false
+    @State private var urlText = ""
+    @State private var error = ""
+    @State private var busy = false
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Импорт") {
+                    Button("Импортировать IPA из Файлов") { importing = true }
+                    HStack {
+                        TextField("https://…/app.ipa", text: $urlText).autocorrectionDisabled()
+                        Button(busy ? "…" : "Скачать") {
+                            busy = true
+                            Task {
+                                do { _ = try await store.downloadIPA(from: urlText) }
+                                catch { error = error.localizedDescription }
+                                busy = false
+                            }
+                        }
+                    }
+                    if !error.isEmpty { Text(error).foregroundStyle(.red).font(.caption) }
+                }
+                Section("Библиотека (\(store.library.count))") {
+                    ForEach(store.library) { item in
+                        NavigationLink {
+                            IPADetailView(item: item)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.displayName).font(.headline)
+                                Text("\(item.bundleID) · v\(item.version) (\(item.build)) · iOS \(item.minOS)+")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Text(formatBytes(item.sizeBytes)).font(.caption2).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .onDelete { idx in idx.map { store.library[$0] }.forEach(store.delete) }
+                }
+            }
+            .navigationTitle("IPA Library")
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
+                if case .success(let url) = result {
+                    do { _ = try store.importIPA(from: url) }
+                    catch { error = error.localizedDescription }
+                }
+            }
+        }
+    }
+}
+
+struct IPADetailView: View {
+    @EnvironmentObject var store: AppStore
+    @EnvironmentObject var engine: ServerEngine
+    var item: LibraryItem
+    var body: some View {
+        List {
+            Section("Приложение") {
+                LabeledContent("Имя", value: item.displayName)
+                LabeledContent("Bundle ID", value: item.bundleID)
+                LabeledContent("Версия", value: "\(item.version) (\(item.build))")
+                LabeledContent("Минимальная iOS", value: item.minOS)
+                LabeledContent("Размер", value: formatBytes(item.sizeBytes))
+                LabeledContent("Профиль подписи", value: item.hasProfile ? "есть" : "нет")
+                LabeledContent("CodeSignature", value: item.hasCodeSignature ? "есть" : "нет")
+                Text("SHA-256: \(item.sha256)").font(.caption2).textSelection(.enabled)
+            }
+            if !item.frameworks.isEmpty {
+                Section("Frameworks") { ForEach(item.frameworks, id: \.self) { Text($0).font(.caption) } }
+            }
+            if !item.warnings.isEmpty {
+                Section("Предупреждения ИИ") {
+                    ForEach(item.warnings, id: \.self) { Text("⚠️ \($0)").font(.subheadline) }
+                }
+            }
+            Section("План установки ИИ") {
+                let plan = PlannerAI.plan(item: item, hasCert: store.hasCert, bestServerOK: engine.bestOK)
+                Text("\(plan.route.rawValue) · \(plan.confidence)%").font(.headline)
+                ForEach(plan.reasons, id: \.self) { Text("✅ \($0)").font(.subheadline) }
+                ForEach(plan.risks, id: \.self) { Text("⚠️ \($0)").font(.subheadline) }
+                ForEach(plan.steps, id: \.self) { Text("• \($0)").font(.subheadline) }
+            }
+            Section("Действия") {
+                ShareLink(item: store.fileURL(item)) { Label("Передать IPA (LiveContainer / SideStore)", systemImage: "square.and.arrow.up") }
+                Button("Отметить подписанным сегодня (трекер 7 дней)") { store.addTracked(name: item.displayName) }
+            }
+        }
+        .navigationTitle(item.displayName)
+    }
+}
+
+struct InstallView: View {
+    @EnvironmentObject var store: AppStore
+    @EnvironmentObject var engine: ServerEngine
+    @State private var sourceURL = ""
+    @State private var source: SourceFile? = nil
+    @State private var error = ""
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Источник AltStore / SideStore") {
+                    TextField("https://…/source.json", text: $sourceURL).autocorrectionDisabled()
+                    Button("Загрузить источник") {
+                        Task {
+                            do { source = try await Sources.fetch(sourceURL); error = "" }
+                            catch { error = error.localizedDescription }
+                        }
+                    }
+                    if !error.isEmpty { Text(error).foregroundStyle(.red).font(.caption) }
+                }
+                if let source {
+                    Section(source.name ?? "Приложения") {
+                        ForEach(source.apps) { app in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(app.name).font(.headline)
+                                Text("v\(app.ver) · \(app.bundleIdentifier ?? "")").font(.caption).foregroundStyle(.secondary)
+                                if let u = app.url {
+                                    HStack {
+                                        Button("В библиотеку") {
+                                            Task {
+                                                do { _ = try await store.downloadIPA(from: u) }
+                                                catch { error = error.localizedDescription }
+                                            }
+                                        }
+                                        if let lc = URL(string: "livecontainer://install?url=\(u.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? u)") {
+                                            Link("В LiveContainer", destination: lc)
+                                        }
+                                    }.font(.subheadline)
+                                }
+                            }
+                        }
+                    }
+                }
+                Section("Честно о подписи") {
+                    Text("NextStore AI не имитирует подпись Apple ID. Реальная подпись: LiveContainer своим сертификатом (JIT-less), SideStore/AltStore личным сертификатом через pairing + lockdown. NextStore готовит IPA, выбирает сервер и маршрут, проверяет результат по факту передачи.")
+                        .font(.subheadline)
+                }
+            }
+            .navigationTitle("Install & Sign")
+        }
+    }
+}
+
+struct LiveContainerView: View {
+    @EnvironmentObject var store: AppStore
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Состояние") {
+                    Text("LiveContainer подписывает гостей своим сертификатом в JIT-less режиме или обходит codesign при JIT. NextStore передаёт IPA через Share Sheet / livecontainer://install.")
+                        .font(.subheadline)
+                    if let lc = URL(string: "livecontainer://") {
+                        Link("Открыть LiveContainer", destination: lc)
+                    }
+                }
+                Section("Диагностика") {
+                    Text("• Гость без своих entitlements").font(.subheadline)
+                    Text("• Расширения гостя не регистрируются").font(.subheadline)
+                    Text("• Remote push гостям не работает").font(.subheadline)
+                    Text("• Контейнеры гостей не изолированы друг от друга").font(.subheadline)
+                    Text("• Разрешения общие на всех гостей").font(.subheadline)
+                }
+                Section("IPA из библиотеки") {
+                    ForEach(store.library) { item in
+                        ShareLink(item: store.fileURL(item)) { Text("Передать \(item.displayName)") }
+                    }
+                    if store.library.isEmpty { Text("Библиотека пуста").foregroundStyle(.secondary) }
+                }
+            }
+            .navigationTitle("LiveContainer")
+        }
+    }
+}

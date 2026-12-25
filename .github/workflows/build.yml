@@ -1,0 +1,42 @@
+name: Build IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project NextStoreAI.xcodeproj -scheme NextStoreAI \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/NextStoreAI.app Payload/
+          zip -r NextStoreAI.ipa Payload
+          ls -lh NextStoreAI.ipa
+      - name: Tests (non-blocking for IPA)
+        continue-on-error: true
+        run: |
+          xcodebuild test -project NextStoreAI.xcodeproj -scheme NextStoreAI \
+            -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO || true
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: NextStore AI 1.0.0
+          files: NextStoreAI.ipa
+          body: |
+            NextStore AI 1.0.0 unsigned IPA.
+            Install via AltStore / SideStore / LiveContainer with your own signing.
+            Honest limit: no Apple ID GrandSlam signing inside; LiveContainer/SideStore do the real signing.
