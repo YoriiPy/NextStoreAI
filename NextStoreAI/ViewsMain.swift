@@ -157,6 +157,9 @@ struct InstallView: View {
     @State private var sourceURL = ""
     @State private var source: SourceFile? = nil
     @State private var error = ""
+    @State private var importingPairing = false
+    @State private var pairingInfo = ""
+    @State private var vpnStatus = "не проверялся"
     var body: some View {
         NavigationStack {
             List {
@@ -193,12 +196,47 @@ struct InstallView: View {
                         }
                     }
                 }
+                Section("Готовность подписи Apple ID (модель SideStore)") {
+                    Text(PairingStore.hasPairing() ? "✅ Pairing-файл в Keychain" : "❌ Pairing-файл не импортирован")
+                    if !pairingInfo.isEmpty { Text(pairingInfo).font(.caption).foregroundStyle(.secondary) }
+                    Button("Импортировать pairing-файл") { importingPairing = true }
+                    Text("Pairing делается один раз по кабелю (iLoader/AltServer), дальше без ПК. Файл хранится только в Keychain.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        Text("LocalDevVPN: \(vpnStatus)")
+                        Spacer()
+                        Button("Проверить") {
+                            vpnStatus = "проверяю…"
+                            Task { vpnStatus = await LocalDevVPNCheck.probe() ? "✅ отвечает 10.7.0.1:62078" : "❌ не отвечает, включи LocalDevVPN" }
+                        }
+                    }
+                    Text(engine.bestOK ? "✅ Anisette-сервер живой: \(engine.best?.name ?? "")" : "❌ Anisette не проверен, вкладка Servers")
+                    Text("Стек SideStore: AltSign GrandSlam + anisette v3 + minimuxer + LocalDevVPN, AGPL-3.0, источник в NOTICE.md. NextStore проверяет условия и не имитирует подпись.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Section("Честно о подписи") {
                     Text("NextStore AI не имитирует подпись Apple ID. Реальная подпись: LiveContainer своим сертификатом (JIT-less), SideStore/AltStore личным сертификатом через pairing + lockdown. NextStore готовит IPA, выбирает сервер и маршрут, проверяет результат по факту передачи.")
                         .font(.subheadline)
                 }
             }
             .navigationTitle("Install & Sign")
+            .fileImporter(isPresented: $importingPairing, allowedContentTypes: [.data]) { result in
+                if case .success(let url) = result {
+                    let scoped = url.startAccessingSecurityScopedResource()
+                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                    if let data = try? Data(contentsOf: url), let info = PairingStore.inspect(data) {
+                        if info.valid {
+                            do {
+                                try PairingStore.save(data)
+                                pairingInfo = "Ключи: \(info.keys.joined(separator: ", "))"
+                                store.log("Pairing импортирован", "HostCertificate и SystemBUID на месте")
+                            } catch let e { pairingInfo = e.localizedDescription }
+                        } else {
+                            pairingInfo = "Не pairing-файл: нет HostCertificate/SystemBUID. Ключи: \(info.keys.joined(separator: ", "))"
+                        }
+                    } else { pairingInfo = "Не удалось прочитать файл как plist" }
+                }
+            }
         }
     }
 }
