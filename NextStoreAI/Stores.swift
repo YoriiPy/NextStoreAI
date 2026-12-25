@@ -9,6 +9,7 @@ final class AppStore: ObservableObject {
     @Published var activity: [ActivityEvent] = []
     @Published var hasCert = false
     @AppStorage("autoProbe") var autoProbe = true
+    @AppStorage("autoRefresh") var autoRefresh = true
     @AppStorage("notifyExpiry") var notifyExpiry = true
     @AppStorage("darkTheme") var darkTheme = true
 
@@ -121,11 +122,19 @@ final class AppStore: ObservableObject {
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
-            let content = UNMutableNotificationContent()
-            content.title = "Подпись скоро истечёт"
-            content.body = "\(name): остался 1 день, обнови через SideStore/AltStore/LiveContainer"
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 6 * 86400, repeats: false)
-            center.add(UNNotificationRequest(identifier: "expiry-\(name)", content: content, trigger: trigger))
+            // Напоминания за 24 часа и за 6 часов до конца 7-дневной подписи.
+            for (suffix, seconds, text) in [
+                ("24h", 6 * 86400.0, "осталось 24 часа"),
+                ("6h", 6 * 86400.0 + 18 * 3600, "осталось 6 часов")
+            ] {
+                let content = UNMutableNotificationContent()
+                content.title = "Подпись скоро истечёт"
+                content.body = "\(name): \(text), продли через SideStore/AltStore/LiveContainer"
+                content.sound = .default
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
+                center.add(UNNotificationRequest(identifier: "expiry-\(name)-\(suffix)",
+                                                 content: content, trigger: trigger))
+            }
         }
     }
 }

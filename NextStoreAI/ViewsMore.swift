@@ -181,8 +181,16 @@ struct SettingsView: View {
             List {
                 Section("Автоматизация") {
                     Toggle("Автопроверка серверов при запуске", isOn: $store.autoProbe)
-                    Toggle("Напоминание за день до истечения подписи", isOn: $store.notifyExpiry)
+                    Toggle("Фоновое обновление контента", isOn: $store.autoRefresh)
+                    Toggle("Напоминания за 24 и 6 часов до конца подписи", isOn: $store.notifyExpiry)
                     Toggle("Тёмная тема", isOn: $store.darkTheme)
+                    if let d = UserDefaults.standard.object(forKey: "lastBackgroundRun") as? Date {
+                        LabeledContent("Последний фон", value: d.formatted())
+                        Text(UserDefaults.standard.string(forKey: "lastBackgroundStatus") ?? "")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("В фоне NextStore проверяет срок подписи и серверы, пересобирает ярлыки и уведомляет. Сама подпись в фоне невозможна: её делают LiveContainer/SideStore, нужно одно нажатие. BGAppRefresh ~30 секунд, ночная обработка — на зарядке и Wi-Fi, момент выбирает iOS.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 Section("Честные ограничения iOS") {
                     Text("• Прямая установка IPA в систему из обычного приложения невозможна: только pairing + lockdown (SideStore/AltStore) или гости LiveContainer.").font(.subheadline)

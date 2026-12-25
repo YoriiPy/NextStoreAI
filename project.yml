@@ -27,6 +27,12 @@ targets:
             LSItemContentTypes:
               - com.apple.itunes.ipa
         ITSAppUsesNonemptEncryption: false
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.gasan.nextstore.refresh
+          - com.gasan.nextstore.processing
+        UIBackgroundModes:
+          - fetch
+          - processing
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.gasan.nextstore

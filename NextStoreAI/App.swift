@@ -4,6 +4,8 @@ import SwiftUI
 struct NextStoreAIApp: App {
     @StateObject private var store = AppStore()
     @StateObject private var engine = ServerEngine()
+    @Environment(\.scenePhase) private var scenePhase
+    init() { BackgroundRefresh.register() }
     var body: some Scene {
         WindowGroup {
             TabView {
@@ -20,6 +22,10 @@ struct NextStoreAIApp: App {
             .environmentObject(store)
             .environmentObject(engine)
             .preferredColorScheme(store.darkTheme ? .dark : .light)
+            .onChange(of: scenePhase) { phase in
+                if phase == .background && store.autoRefresh { BackgroundRefresh.schedule() }
+            }
+            .task { if store.autoRefresh { BackgroundRefresh.schedule() } }
         }
     }
 }
