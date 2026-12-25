@@ -112,7 +112,7 @@ struct CertificatesView: View {
                                 try CertStore.importP12(data: pendingData!, password: password)
                                 store.hasCert = true; pendingData = nil; password = ""; error = ""
                                 store.log("Сертификат импортирован", "Пароль проверен локально, .p12 в Keychain")
-                            } catch { error = error.localizedDescription }
+                            } catch let e { error = e.localizedDescription }
                         }
                     }
                     if store.hasCert {

@@ -75,7 +75,7 @@ struct LibraryView: View {
                             busy = true
                             Task {
                                 do { _ = try await store.downloadIPA(from: urlText) }
-                                catch { error = error.localizedDescription }
+                                catch let e { error = e.localizedDescription }
                                 busy = false
                             }
                         }
@@ -102,7 +102,7 @@ struct LibraryView: View {
             .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
                 if case .success(let url) = result {
                     do { _ = try store.importIPA(from: url) }
-                    catch { error = error.localizedDescription }
+                    catch let e { error = e.localizedDescription }
                 }
             }
         }
@@ -165,7 +165,7 @@ struct InstallView: View {
                     Button("Загрузить источник") {
                         Task {
                             do { source = try await Sources.fetch(sourceURL); error = "" }
-                            catch { error = error.localizedDescription }
+                            catch let e { error = e.localizedDescription }
                         }
                     }
                     if !error.isEmpty { Text(error).foregroundStyle(.red).font(.caption) }
@@ -181,7 +181,7 @@ struct InstallView: View {
                                         Button("В библиотеку") {
                                             Task {
                                                 do { _ = try await store.downloadIPA(from: u) }
-                                                catch { error = error.localizedDescription }
+                                                catch let e { error = e.localizedDescription }
                                             }
                                         }
                                         if let lc = URL(string: "livecontainer://install?url=\(u.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? u)") {
