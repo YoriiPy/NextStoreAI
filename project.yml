@@ -26,6 +26,31 @@ targets:
             LSHandlerRank: Alternate
             LSItemContentTypes:
               - com.apple.itunes.ipa
+          - CFBundleTypeName: Pairing File
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.gasan.nextstore.mobiledevicepairing
+          - CFBundleTypeName: PKCS12 Certificate
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.gasan.nextstore.p12
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.gasan.nextstore.mobiledevicepairing
+            UTTypeDescription: Pairing File
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - mobiledevicepairing
+          - UTTypeIdentifier: com.gasan.nextstore.p12
+            UTTypeDescription: PKCS12 Certificate
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - p12
         ITSAppUsesNonemptEncryption: false
         BGTaskSchedulerPermittedIdentifiers:
           - com.gasan.nextstore.refresh
@@ -36,8 +61,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.gasan.nextstore
-        MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0.1"
+        CURRENT_PROJECT_VERSION: "2"
         ARCHS: arm64
         VALID_ARCHS: arm64
         SWIFT_VERSION: "5.9"
