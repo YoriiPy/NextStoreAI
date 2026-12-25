@@ -80,8 +80,15 @@ final class NextStoreAITests: XCTestCase {
             XCTAssertFalse(types.contains(.data))
         }
     }
-    func testVersionIs102() {
-        XCTAssertEqual(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, "1.0.2")
+    func testVersionIs103() {
+        XCTAssertEqual(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, "1.0.3")
+    }
+    func testPairingTextParse() {
+        let xml = "<?xml version=\"1.0\"?><plist><dict><key>SystemBUID</key><string>x</string></dict></plist>"
+        XCTAssertNotNil(PairingStore.parseText(xml))
+        XCTAssertNotNil(PairingStore.parseText(Data(xml.utf8).base64EncodedString()))
+        XCTAssertNil(PairingStore.parseText(""))
+        XCTAssertNil(PairingStore.parseText("not a pairing"))
     }
     func testAnisetteProvisioningStepParser() {
         XCTAssertEqual(AnisetteV3.provisioningStep(Data(#"{"result":"GiveIdentifier"}"#.utf8)), "GiveIdentifier")
