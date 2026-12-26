@@ -218,6 +218,7 @@ enum GrandSlam {
         let cipher: [UInt8] = Array(spd)
         var plain = [UInt8](repeating: 0, count: cipher.count + kCCBlockSizeAES128)
         var moved = 0
+        let plainCount = plain.count
         let status = key.withUnsafeBufferPointer { k in
             iv.withUnsafeBufferPointer { v in
                 cipher.withUnsafeBufferPointer { c in
@@ -227,7 +228,7 @@ enum GrandSlam {
                                 k.baseAddress, key.count,
                                 v.baseAddress,
                                 c.baseAddress, cipher.count,
-                                p.baseAddress, plain.count, &moved)
+                                p.baseAddress, plainCount, &moved)
                     }
                 }
             }
