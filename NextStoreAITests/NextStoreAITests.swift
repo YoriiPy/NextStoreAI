@@ -81,7 +81,7 @@ final class NextStoreAITests: XCTestCase {
         }
     }
     func testVersionIs103() {
-        XCTAssertEqual(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, "1.1.0")
+        XCTAssertEqual(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, "1.2.0")
     }
     func testPairingTextParse() {
         let xml = "<?xml version=\"1.0\"?><plist><dict><key>SystemBUID</key><string>x</string></dict></plist>"
@@ -125,5 +125,24 @@ final class NextStoreAITests: XCTestCase {
         XCTAssertTrue(ok.readyForNextCycle)
         let no = SigningReadiness(hasPairing: false, vpnOK: true, anisetteOK: true, anisetteName: "x")
         XCTAssertFalse(no.readyForNextCycle)
+    }
+
+    // Циклы 2-4 форка: PBKDF2 вектор, фрейминг lockdown, CSR.
+    func testPBKDF2Vector() throws {
+        let dk = try GrandSlam.pbkdf2SHA256(password: Data("password".utf8),
+            salt: Data("salt".utf8), iterations: 1, outputLength: 32)
+        XCTAssertEqual(dk.map { String(format: "%02x", $0) }.joined(),
+            "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b")
+    }
+    func testLockdownFrameRoundtrip() throws {
+        let cmd = Minimuxer.installCommand(ipaPath: "/PublicStaging/a.ipa", bundleId: "com.a")
+        let parsed = try Minimuxer.parseFrame(try Minimuxer.frame(cmd))
+        XCTAssertEqual(parsed["Command"] as? String, "Install")
+        XCTAssertEqual(parsed["PackagePath"] as? String, "/PublicStaging/a.ipa")
+    }
+    func testCSRPEM() throws {
+        let bundle = try DeveloperServices.generateCSR()
+        XCTAssertTrue(bundle.csrPEM.hasPrefix("-----BEGIN CERTIFICATE REQUEST-----"))
+        XCTAssertTrue(bundle.csrPEM.contains("-----END CERTIFICATE REQUEST-----"))
     }
 }

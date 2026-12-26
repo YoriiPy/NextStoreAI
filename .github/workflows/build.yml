@@ -36,12 +36,14 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: NextStore AI 1.1.0
+          tag_name: v1.2.0
+          name: NextStore AI 1.2.0
           files: NextStoreAI.ipa
           body: |
-            NextStore AI 1.1.0 unsigned IPA. Fork of SideStore (AGPL-3.0), cycle 1.
-            New: Apple ID sign-in screen, GrandSlam SRP-6a core (2048-bit, RFC 5054),
-            signing readiness gates (pairing + LocalDevVPN + AI-chosen anisette server).
-            Honest limit: GrandSlam transport, developer services and minimuxer install
-            are next cycles; signing is not faked. Install via AltStore/SideStore/LiveContainer.
+            NextStore AI 1.2.0 unsigned IPA. SideStore fork cycles 2-4 (own code, AGPL-3.0 NOTICE).
+            New: GrandSlam transport to gsa.apple.com (SRP-6a s2k/s2k_fo, M1/M2, spd decrypt, 2FA),
+            developer services QH65B2 client (teams/App IDs/profile/devices/CSR RSA-2048),
+            minimuxer lockdown probe over LocalDevVPN 10.7.0.1 (QueryType/GetValue/StartSession).
+            Honest limit: anisette v3 provisioning identity, TLS client-cert lockdown session,
+            IPA codesign and installation_proxy install are not finished; signing is not faked.
+            Works as LiveContainer guest for UI/network; install via AltStore/SideStore/LiveContainer.

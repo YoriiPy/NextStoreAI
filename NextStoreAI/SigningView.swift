@@ -1,8 +1,10 @@
 import SwiftUI
 
-// Экран входа Apple ID первого цикла форка SideStore.
-// Пароль живёт только в памяти экрана, очищается после проверки,
-// никуда не отправляется и не сохраняется. Email запоминается локально.
+// Форк SideStore, циклы 2–4: настоящий GrandSlam-вход, developer
+// services и minimuxer-проба поверх LocalDevVPN. Работает и гостем в
+// LiveContainer (сеть и Keychain гостя доступны), установка в систему
+// упирается в TLS-сессию lockdown — честно показано в статусе minimuxer.
+// Пароль только в памяти экрана, очищается после входа, не сохраняется.
 struct AppleIDSignSection: View {
     @EnvironmentObject var engine: ServerEngine
     @AppStorage("appleIDEmail") private var email = ""
@@ -10,58 +12,86 @@ struct AppleIDSignSection: View {
     @State private var twoFactor = ""
     @State private var status = ""
     @State private var busy = false
+    @State private var pendingSession: GrandSlam.Session?
+
+    private var server: String { engine.best?.address ?? "" }
 
     var body: some View {
-        Section("Вход Apple ID (форк SideStore, цикл 1)") {
+        Section("Вход Apple ID (форк SideStore)") {
             TextField("Apple ID (email)", text: $email)
                 .textContentType(.username).autocorrectionDisabled()
                 .keyboardType(.emailAddress)
             SecureField("Пароль Apple ID", text: $password)
                 .textContentType(.password)
-            TextField("Код двухфакторной проверки (если попросит Apple)", text: $twoFactor)
-                .keyboardType(.numberPad)
-            Button(busy ? "Проверяю…" : "Проверить готовность входа") {
-                busy = true
-                let mail = email.trimmingCharacters(in: .whitespaces)
-                let pass = password
-                Task {
-                    status = await Self.check(email: mail, password: pass, engine: engine)
-                    password = ""
-                    busy = false
-                }
+            Button(busy ? "Вхожу…" : "Войти через GrandSlam") { signIn() }
+                .disabled(busy || email.isEmpty || password.isEmpty || server.isEmpty)
+            if pendingSession != nil {
+                TextField("Код с доверенного устройства", text: $twoFactor)
+                    .keyboardType(.numberPad)
+                Button("Подтвердить код") { validate() }
+                    .disabled(busy || twoFactor.count < 6)
             }
-            .disabled(busy || email.isEmpty || password.isEmpty)
-            if !status.isEmpty {
-                Text(status).font(.subheadline)
-            }
-            Text("Пароль не сохраняется и не уходит на anisette-сервер: вход GrandSlam SRP-6a доказывает пароль математически. Цикл 1: SRP-ядро и гейты готовности. Транспорт к Apple, сертификат и установка через minimuxer — следующие циклы, подпись не имитируется.")
+            Button("Команды разработчика (после входа)") { teams() }
+                .disabled(busy || GrandSlam.storedSession() == nil)
+            Button("Minimuxer: lockdown через LocalDevVPN") { probe() }
+                .disabled(busy)
+            if !status.isEmpty { Text(status).font(.subheadline) }
+            Text("Сервер anisette выбирает ИИ во вкладке Servers: \(engine.best?.name ?? "не выбран"). Пароль не сохраняется и не уходит на anisette: GrandSlam SRP-6a доказывает его математически. Честно: без anisette provisioning (identifier/adi_pb) Apple может не пустить; TLS-сессия lockdown и сама установка IPA — следующий цикл, подпись не имитируется.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
 
-    @MainActor
-    static func check(email: String, password: String, engine: ServerEngine) async -> String {
-        guard email.contains("@"), password.count >= 1 else {
-            return "❌ Введи email Apple ID и пароль"
+    private func signIn() {
+        busy = true
+        let mail = email.trimmingCharacters(in: .whitespaces)
+        let pass = password, srv = server
+        Task {
+            do {
+                _ = try await GrandSlam.signIn(email: mail, password: pass, anisetteServer: srv)
+                status = "✅ Вход выполнен, сессия в Keychain. Дальше: команды разработчика."
+            } catch GrandSlam.GSError.twoFactorRequired(let session) {
+                pendingSession = session
+                status = "📲 Пароль принят. Введи код с доверенного устройства."
+            } catch {
+                status = "❌ \(error.localizedDescription)"
+            }
+            password = ""; busy = false
         }
-        // Реальная SRP-математика на устройстве: приватный a и публичный A.
-        let group = SRPGroup.grandSlam2048
-        let a = SRPClient.randomPrivate()
-        let aPublic = group.g.modpow(a, modulus: group.n)
-        guard aPublic > BigUInt(1), aPublic < group.n else {
-            return "❌ SRP-ядро дало неверный публичный ключ"
+    }
+
+    private func validate() {
+        guard let session = pendingSession else { return }
+        busy = true
+        let code = twoFactor, srv = server
+        Task {
+            do {
+                try await GrandSlam.validateTwoFactor(code: code, session: session, anisetteServer: srv)
+                pendingSession = nil; twoFactor = ""
+                status = "✅ Код принят. Нажми «Войти» ещё раз для полной сессии."
+            } catch { status = "❌ \(error.localizedDescription)" }
+            busy = false
         }
-        let vpn = await LocalDevVPNCheck.probe()
-        let readiness = SigningReadiness(
-            hasPairing: PairingStore.hasPairing(),
-            vpnOK: vpn,
-            anisetteOK: engine.bestOK,
-            anisetteName: engine.best?.name ?? "")
-        var lines = ["✅ SRP-6a ядро работает: публичный ключ A посчитан (2048 бит)"]
-        lines += readiness.lines
-        lines.append(readiness.readyForNextCycle
-            ? "➡️ Все условия есть: следующий цикл включит сам вход к Apple"
-            : "➡️ Закрой ❌ выше, затем следующий цикл включит сам вход к Apple")
-        return lines.joined(separator: "\n")
+    }
+
+    private func teams() {
+        guard let session = GrandSlam.storedSession() else { return }
+        busy = true
+        Task {
+            do {
+                let dev = DeveloperServices(dsid: session.dsid, idmsToken: session.idmsToken)
+                let teams = try await dev.listTeams()
+                status = teams.isEmpty ? "Команд нет на аккаунте"
+                    : "✅ Команды: " + teams.map { "\($0.name) (\($0.teamId))" }.joined(separator: ", ")
+            } catch { status = "❌ \(error.localizedDescription)" }
+            busy = false
+        }
+    }
+
+    private func probe() {
+        busy = true
+        Task {
+            status = await Minimuxer.probe()
+            busy = false
+        }
     }
 }

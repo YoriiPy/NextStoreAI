@@ -1,5 +1,26 @@
 # NextStore AI
 
+## v1.2.0 — форк SideStore, циклы 2–4 (26.12.2026)
+
+По выбору владельца копируем модель SideStore целиком сразу, без
+отдельного теста, чтобы NextStore мог подписывать даже гостем в
+LiveContainer. Код свой по публичным протоколам (upstream не копировался),
+лицензия/источник AGPL-3.0 в NOTICE.md.
+
+Реально добавлено: GrandSlam-транспорт к gsa.apple.com (SRP-6a s2k/s2k_fo,
+M1/M2, расшифровка spd, 2FA trusted device, сессия в Keychain, пароль не
+сохраняется); developer services QH65B2 (команды, App ID, профиль,
+устройства, CSR RSA-2048 PKCS#10); minimuxer lockdown-проба через
+LocalDevVPN 10.7.0.1:62078 (QueryType/GetValue/StartSession, фрейминг
+plist, команды installation_proxy).
+
+Честный потолок: anisette v3 provisioning identity (identifier/adi_pb),
+TLS-сессия lockdown с клиентским сертификатом из pairing, codesign IPA и
+установка через installation_proxy ещё не закончены. В LiveContainer
+гостем сеть/Keychain/UI работают; подпись в систему не имитируется и
+пока не обещается до TLS-цикла и проверки на устройстве владельца.
+
+
 ## v1.1.0 — форк SideStore, цикл 1 (26.12.2026)
 
 По приказу владельца NextStore развивается как форк SideStore
