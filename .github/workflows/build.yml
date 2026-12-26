@@ -19,9 +19,10 @@ jobs:
         run: xcodegen generate
       - name: Build unsigned app
         run: |
+          set -o pipefail
           xcodebuild -project NextStoreAI.xcodeproj -scheme NextStoreAI \
             -configuration Release -sdk iphoneos \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log || { grep -E "error:" build.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done; exit 65; }
       - name: Package IPA
         run: |
           mkdir -p Payload
