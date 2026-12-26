@@ -1,5 +1,21 @@
 # NextStore AI
 
+## v1.1.0 — форк SideStore, цикл 1 (26.12.2026)
+
+По приказу владельца NextStore развивается как форк SideStore
+(https://github.com/SideStore/SideStore, AGPL-3.0, см. NOTICE.md):
+подпись Apple ID прямо в приложении, ИИ выбора anisette-серверов сверху.
+
+Цикл 1 реально работает: экран входа Apple ID (email/пароль/2FA, пароль
+только в памяти), GrandSlam SRP-6a ядро (группа 2048 бит RFC 5054,
+BigUInt mul/divmod/modpow, тест по вектору RFC 5054), гейты готовности
+pairing + LocalDevVPN + ИИ-сервер anisette.
+
+Честный потолок: транспорт к gsa.apple.com, developer services
+(сертификат/App ID/профиль), minimuxer-установка в систему — следующие
+циклы. Подпись не имитируется; пока IPA ставится через
+LiveContainer/AltStore/SideStore своей подписью.
+
 Clean-room аналог-помощник SideStore с ИИ-центром. Переименование и развитие
 SideAI Store v0.1.0 в полноценную платформу управления IPA.
 

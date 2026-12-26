@@ -81,7 +81,7 @@ final class NextStoreAITests: XCTestCase {
         }
     }
     func testVersionIs103() {
-        XCTAssertEqual(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, "1.0.3")
+        XCTAssertEqual(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, "1.1.0")
     }
     func testPairingTextParse() {
         let xml = "<?xml version=\"1.0\"?><plist><dict><key>SystemBUID</key><string>x</string></dict></plist>"
@@ -95,5 +95,35 @@ final class NextStoreAITests: XCTestCase {
         XCTAssertEqual(AnisetteV3.provisioningStep(Data(#"{"GiveIdentifier":{}}"#.utf8)), "GiveIdentifier")
         XCTAssertNil(AnisetteV3.provisioningStep(Data("not json".utf8)))
         XCTAssertEqual(AnisetteV3.base("https://ani.example.com/"), "https://ani.example.com")
+    }
+
+    // Цикл 1 форка SideStore: SRP-6a ядро. Вектор RFC 5054 Appendix B
+    // (1024 бит, SHA-1), сверен независимым расчётом.
+    func testSRPRFC5054Vector() {
+        let n = BigUInt(hex: "EEAF0AB9ADB38DD69C33F80AFA8FC5E86072618775FF3C0B9EA2314C9C256576D674DF7496EA81D3383B4813D692C6E0E0D5D8E250B98BE48E495C1D6089DAD15DC7D7B46154D6B6CE8EF4AD69B15D4982559B297BCF1885C529F566660E57EC68EDBC3C05726CC02FD4CBF4976EAA9AFD5138FE8376435B9FC61D2FC0EB06E3")!
+        let group = SRPGroup(n: n, g: BigUInt(2))
+        XCTAssertEqual(SRPClient.k(group: group, hash: .sha1).hexString,
+                       "7556AA045AEF2CDD07ABAF0F665C3E818913186F")
+        let salt = Data([0xBE,0xB2,0x53,0x79,0xD1,0xA8,0x58,0x1E,0xB5,0xA7,0x27,0x67,0x3A,0x24,0x41,0xEE])
+        let x = SRPClient.x(username: "alice", password: Data("password123".utf8), salt: salt, hash: .sha1)
+        XCTAssertEqual(x.hexString, "94B7555AABE9127CC58CCF4993DB6CF84D16C124")
+        let a = BigUInt(hex: "60975527035CF2AD1989806F0407210BC81EDC04E2762A56AFD529DDDA2D4393")!
+        XCTAssertEqual(group.g.modpow(a, modulus: n).hexString,
+            "61D5E490F6F1B79547B0704C436F523DD0E560F0C64115BB72557EC44352E8903211C04692272D8B2D1A5358A2CF1B6E0BFCF99F921530EC8E39356179EAE45E42BA92AEACED825171E1E8B9AF6D9C03E1327F44BE087EF06530E69F66615261EEF54073CA11CF5858F0EDFDFE15EFEAB349EF5D76988A3672FAC47B0769447B")
+    }
+    func testGrandSlamGroupAndBigUInt() {
+        XCTAssertEqual(SRPGroup.grandSlam2048.byteCount, 256)
+        XCTAssertEqual(SRPGroup.grandSlam2048.g, BigUInt(2))
+        let a = BigUInt(hex: "123456789ABCDEF0123456789ABCDEF0")!
+        let b = BigUInt(hex: "FEDCBA9876543210")!
+        let (q, r) = (a * b).divmod(b)
+        XCTAssertEqual(q, a); XCTAssertTrue(r.isZero)
+        XCTAssertEqual(BigUInt(2).modpow(BigUInt(10), modulus: BigUInt(1000)), BigUInt(24))
+    }
+    func testSigningReadinessGates() {
+        let ok = SigningReadiness(hasPairing: true, vpnOK: true, anisetteOK: true, anisetteName: "jkcoxson")
+        XCTAssertTrue(ok.readyForNextCycle)
+        let no = SigningReadiness(hasPairing: false, vpnOK: true, anisetteOK: true, anisetteName: "x")
+        XCTAssertFalse(no.readyForNextCycle)
     }
 }

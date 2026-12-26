@@ -236,8 +236,9 @@ struct InstallView: View {
                     Text("Стек SideStore: AltSign GrandSlam + anisette v3 + minimuxer + LocalDevVPN, AGPL-3.0, источник в NOTICE.md. NextStore проверяет условия и не имитирует подпись.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                AppleIDSignSection()
                 Section("Честно о подписи") {
-                    Text("NextStore AI не имитирует подпись Apple ID. Реальная подпись: LiveContainer своим сертификатом (JIT-less), SideStore/AltStore личным сертификатом через pairing + lockdown. NextStore готовит IPA, выбирает сервер и маршрут, проверяет результат по факту передачи.")
+                    Text("Форк SideStore (AGPL-3.0): цикл 1 — SRP-ядро входа Apple ID, ИИ серверов, гейты pairing/VPN/anisette. Сама подпись и установка в систему включаются следующими циклами (GrandSlam-транспорт, developer services, minimuxer) и не имитируются. Пока работает маршрут LiveContainer гостем.")
                         .font(.subheadline)
                 }
             }
